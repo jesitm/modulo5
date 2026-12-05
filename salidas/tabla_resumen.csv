@@ -1,0 +1,6 @@
+,accuracy,precision,recall,f1_score,roc_auc,casosNoPagoAtiempo,valor_negocio_M,pct_valor_capturado,brecha_recall_train_test,umbral
+random_forest ★,0.947,0.276,0.078,0.122,0.691,29.0,3.682,0.041,0.32,0.642
+decision_tree,0.952,0.4,0.039,0.071,0.612,10.0,2.532,0.028,0.039,0.884
+xgboost,0.941,0.179,0.069,0.099,0.651,39.0,0.38,0.004,0.9,0.707
+svc,0.953,0.0,0.0,0.0,0.684,0.0,0.0,0.0,0.0,inf
+logistic,0.95,0.143,0.01,0.018,0.684,7.0,-0.614,-0.007,0.029,0.841

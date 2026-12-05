@@ -200,7 +200,6 @@ $RECYCLE.BIN/
 *.lnk
 
 #
-salidas/
 *.joblib
 __pycache__/
 

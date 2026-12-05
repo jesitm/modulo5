@@ -35,7 +35,7 @@ Frente a la referencia de aprobar a todos (valor 0):
 ```
 modulo5/
 ├── Base_de_datos.xlsx          # datos de entrada
-├── requeriments.txt            # dependencias
+├── requirements.txt            # dependencias
 ├── README.md
 ├── docs/                       # imágenes del README
 ├── salidas/                    # se genera al ejecutar (gráficos, tablas, modelo)

@@ -1,0 +1,31 @@
+{
+  "modelo": "random_forest",
+  "umbral": 0.641649863007231,
+  "config_negocio": {
+    "perdida_no_pago": 0.3,
+    "margen_buen_cliente": 0.1
+  },
+  "features": [
+    "capital_prestado",
+    "plazo_meses",
+    "edad_cliente",
+    "salario_cliente",
+    "total_otros_prestamos",
+    "cuota_pactada",
+    "puntaje_datacredito",
+    "cant_creditosvigentes",
+    "huella_consulta",
+    "saldo_mora",
+    "saldo_total",
+    "saldo_principal",
+    "saldo_mora_codeudor",
+    "creditos_sectorFinanciero",
+    "creditos_sectorCooperativo",
+    "creditos_sectorReal",
+    "promedio_ingresos_datacredito",
+    "tipo_laboral_Independiente",
+    "tendencia_ingresos_Decreciente",
+    "tendencia_ingresos_Estable",
+    "tipo_credito"
+  ]
+}
