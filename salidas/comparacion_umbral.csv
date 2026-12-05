@@ -1,0 +1,6 @@
+modelo,valor_defecto_M,valor_ajustado_M,recall_defecto,recall_ajustado,precision_defecto,precision_ajustada,rechazados_defecto,rechazados_ajustado
+logistic,-143.686,-0.614,0.618,0.01,0.082,0.143,766,7
+svc,-144.949,0.0,0.608,0.0,0.081,0.0,764,0
+decision_tree,-125.863,2.532,0.51,0.039,0.063,0.4,825,10
+random_forest,-50.887,3.682,0.402,0.078,0.103,0.276,397,29
+xgboost,-12.348,0.38,0.206,0.069,0.127,0.179,165,39
