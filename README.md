@@ -1,6 +1,6 @@
-# Módulo 5 · Predicción de pago a tiempo, umbral de negocio 
+# Módulo 5 · Predicción de pago a tiempo, umbral de negocio
 
-Proyecto de *machine learning* supervisado para una entidad de crédito. El modelo estima si un cliente **pagará su préstamo a tiempo**, se decide a partir de qué riesgo conviene **rechazar** un crédito usando una métrica de negocio.
+Proyecto de *machine learning* supervisado para una entidad de crédito. El modelo estima si un cliente **pagará su préstamo a tiempo** y define, con una métrica de negocio, a partir de qué riesgo conviene **rechazar** un crédito.
 
 ## Caso de negocio
 
@@ -38,7 +38,7 @@ modulo5/
 ├── requirements.txt            # dependencias
 ├── README.md
 ├── docs/                       # imágenes del README
-├── salidas/                    # se genera al ejecutar (gráficos, tablas, modelo)
+├── salidas/                    # gráficos, tablas y configuración del modelo (2do avance, versionados)
 └── src/
     ├── cargar_datos.py         # lectura de la base
     ├── comprension_eda.ipynb   # análisis exploratorio y calidad de datos
@@ -47,12 +47,27 @@ modulo5/
     └── model_evaluation.py     # tablas y gráficos comparativos (v1.1.2)
 ```
 
+## Versiones
+
+Cada versión está marcada con un *tag* de Git que apunta al commit correspondiente.
+
+| Tag | Contenido |
+|---|---|
+| `v1.0.0` | Estructura inicial del proyecto |
+| `v1.0.1` | **Ingeniería de características** (`ft_engineering.py`, `cargar_datos.py`) |
+| `v1.1.0` | Se agrega `model_evaluation.py` |
+| `v1.1.1` | Actualización del EDA, `model_training`, `.gitignore` y requirements |
+| `v1.1.2` | **Entrenamiento y evaluación de modelos** con umbral de negocio (2do avance) |
+| `v1.1.3` | Salidas versionadas (`salidas/`), `.gitignore` y `requirements.txt` |
+
 ## Instalación
+
+Requiere **Python 3.10 o superior**.
 
 ```bash
 python -m venv venv
 source venv/bin/activate        # en Windows: venv\Scripts\activate
-pip install -r requeriments.txt
+pip install -r requirements.txt
 ```
 
 ## Cómo ejecutarlo
@@ -98,7 +113,26 @@ Efecto del umbral sobre el valor de negocio en test (en millones):
 | logistic | −143,7 | −0,6 |
 | svc | −144,9 | 0,0 |
 
-![Valor de negocio según el umbral](docs/valor_vs_umbral.png)
+
+### Tabla resumen y gráficos comparativos
+
+La tabla resumen completa (métricas en test con el umbral ajustado, brecha de recall entre train y test, y umbral de cada modelo) está en [`salidas/tabla_resumen.csv`](salidas/tabla_resumen.csv). La comparación entre el umbral por defecto y el ajustado está en [`salidas/comparacion_umbral.csv`](salidas/comparacion_umbral.csv).
+
+**Comparación de modelos, train vs test.** Una brecha grande entre train y test indica sobreajuste (se ve sobre todo en XGBoost y random forest):
+
+![Comparación de modelos](salidas/comparacion_modelos.png)
+
+**Curvas ROC en test** (clase positiva: no paga):
+
+![Curvas ROC](salidas/curvas_roc.png)
+
+**Matriz de confusión del modelo seleccionado** (random forest, umbral ajustado):
+
+![Matriz de confusión](salidas/matriz_confusion.png)
+
+**Valor de negocio según el umbral:**
+
+![Valor de negocio según el umbral](salidas/valor_vs_umbral.png)
 
 ## Hallazgos principales
 
