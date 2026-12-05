@@ -59,6 +59,7 @@ Cada versión está marcada con un *tag* de Git que apunta al commit correspondi
 | `v1.1.1` | Actualización del EDA, `model_training`, `.gitignore` y requirements |
 | `v1.1.2` | **Entrenamiento y evaluación de modelos** con umbral de negocio (2do avance) |
 | `v1.1.3` | Salidas versionadas (`salidas/`), `.gitignore` y `requirements.txt` |
+| `v1.1.4` | README y documentación del 2do avance |
 
 ## Instalación
 
