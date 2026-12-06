@@ -10,3 +10,6 @@ scikit-learn
 xgboost
 matplotlib
 joblib
+streamlit
+scipy
+plotly
