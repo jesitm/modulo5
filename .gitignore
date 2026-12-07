@@ -202,5 +202,5 @@ $RECYCLE.BIN/
 #
 *.joblib
 __pycache__/
-
+!salidas/*.joblib
 # End of https://www.toptal.com/developers/gitignore/api/windows,python

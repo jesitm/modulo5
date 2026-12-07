@@ -1,0 +1,24 @@
+# Solo van a la imagen el código de la API y el modelo
+.git
+.gitignore
+venv/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Datos, notebooks y documentación: no hacen falta para servir el modelo
+Base_de_datos.xlsx
+docs/
+README.md
+src/*.ipynb
+src/comprension_eda*
+src/model_training*
+src/model_evaluation.py
+src/model_monitoring.py
+
+# Salidas del entrenamiento que no se usan en la API (se conservan config, .joblib y comparacion_modelos.png)
+salidas/curvas_roc.png
+salidas/matriz_confusion.png
+salidas/valor_vs_umbral.png
+salidas/*.csv
