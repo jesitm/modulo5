@@ -1,0 +1,6 @@
+capital_prestado,plazo_meses,edad_cliente,salario_cliente,total_otros_prestamos,cuota_pactada,puntaje_datacredito,cant_creditosvigentes,huella_consulta,saldo_mora,saldo_total,saldo_principal,saldo_mora_codeudor,creditos_sectorFinanciero,creditos_sectorCooperativo,creditos_sectorReal,promedio_ingresos_datacredito,tipo_laboral,tendencia_ingresos,tipo_credito
+8400000.0,36,46.0,1820000,0,283528,857.0,0,3,0.0,0.0,,,0,0,0,,Independiente,,4
+3090158.4,36,30.0,1100000,200000,101873,765.0,3,7,0.0,3561.0,3561.0,0.0,2,0,0,,Independiente,,4
+1456722.0,10,30.0,3500000,1500000,123682,825.0,6,2,0.0,151736.0,151736.0,0.0,3,1,2,2293546.0,Empleado,Creciente,9
+1855669.2,6,41.0,4000000,0,275868,834.0,5,1,0.0,90157.0,90157.0,0.0,3,1,0,941789.0,Independiente,Creciente,4
+1477080.0,12,52.0,2000000,500000,115901,761.0,3,2,0.0,31104.0,31104.0,0.0,0,1,1,1043556.0,Empleado,Decreciente,4

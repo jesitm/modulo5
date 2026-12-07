@@ -13,3 +13,7 @@ joblib
 streamlit
 scipy
 plotly
+fastapi
+uvicorn
+python-multipart 
+requests
