@@ -1,0 +1,10 @@
+# Dependencias mínimas de la API (imagen Docker). Las versiones de scikit-learn,
+# pandas y numpy deben ser las del entrenamiento: el modelo guardado fue creado
+# con scikit-learn 1.9.1.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+scikit-learn==1.9.1
+pandas>=2.2
+numpy>=1.26
+joblib>=1.4

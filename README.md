@@ -1,6 +1,6 @@
 # Módulo 5 · Predicción de pago a tiempo, umbral de negocio
 
-Proyecto de *machine learning* supervisado para una entidad de crédito. El modelo estima si un cliente **pagará su préstamo a tiempo** y define, con una métrica de negocio, a partir de qué riesgo conviene **rechazar** un crédito. Además, un trabajo de **monitoreo** vigila si la población de clientes cambia (*data drift*) y puede afectar al modelo.
+Proyecto de *machine learning* supervisado para una entidad de crédito. El modelo estima si un cliente **pagará su préstamo a tiempo** y define, con una métrica de negocio, a partir de qué riesgo conviene **rechazar** un crédito. Además, un trabajo de **monitoreo** vigila si la población de clientes cambia (*data drift*) y puede afectar al modelo, y una **API** con su imagen **Docker** permite usar el modelo para predecir por lotes.
 
 ## Caso de negocio
 
@@ -35,9 +35,12 @@ Frente a la referencia de aprobar a todos (valor 0):
 ```
 modulo5/
 ├── Base_de_datos.xlsx          # datos de entrada
-├── requirements.txt            # dependencias
+├── requirements.txt            # dependencias del proyecto
+├── requirements-api.txt        # dependencias mínimas de la API (imagen Docker)
+├── Dockerfile                  # imagen de la API
+├── .dockerignore               # archivos que no van a la imagen
 ├── README.md
-├── docs/                       # imágenes del README (resultados y app de monitoreo)
+├── docs/                       # imágenes del README y ejemplos de datos para la API
 ├── salidas/                    # gráficos, tablas y configuración del modelo (2do avance, versionados)
 └── src/
     ├── cargar_datos.py         # lectura de la base
@@ -45,7 +48,8 @@ modulo5/
     ├── ft_engineering.py       # limpieza, split y preprocesamiento (v1.0.1)
     ├── model_training.ipynb    # entrenamiento, umbral y selección (v1.1.2)
     ├── model_evaluation.py     # tablas y gráficos comparativos (v1.1.2)
-    └── model_monitoring.py     # monitoreo, data drift y app Streamlit (v1.2.0)
+    ├── model_monitoring.py     # monitoreo, data drift y app Streamlit (v1.2.0)
+    └── model_deploy.py         # API del modelo con FastAPI (v1.3.0)
 ```
 
 ## Versiones
@@ -62,6 +66,7 @@ Cada versión está marcada con un *tag* de Git que apunta al commit correspondi
 | `v1.1.3` | Salidas versionadas (`salidas/`), `.gitignore` y `requirements.txt` |
 | `v1.1.4` | README y documentación del 2do avance |
 | `v1.2.0` | **Monitoreo y data drift** (`model_monitoring.py`) y aplicación en Streamlit (3er avance) |
+| `v1.3.0` | **Despliegue**: API del modelo (`model_deploy.py`) e imagen Docker (4to avance) |
 
 ## Instalación
 
@@ -84,6 +89,8 @@ Los pasos van en este orden, porque cada uno usa lo que genera el anterior:
 | 3 | Tabla resumen y gráficos | `python src/model_evaluation.py` |
 | 4 | Monitoreo y data drift (aplicación) | `streamlit run src/model_monitoring.py` |
 | 4b | Monitoreo por consola (guarda los logs) | `python src/model_monitoring.py` |
+| 5 | API del modelo, sin Docker | `python src/model_deploy.py` |
+| 5b | API del modelo, con Docker | `docker build -t api-creditos .` y `docker run -d -p 8000:8000 --name api-creditos-container api-creditos` |
 
 
 Los resultados se guardan en `salidas/`. El paso 2 genera el modelo ganador, el preprocesador y `config_modelo.json` (con el umbral), que necesita el monitoreo.
@@ -234,6 +241,152 @@ La tasa de rechazo de la referencia es 2,3 %. Con ventanas **trimestrales**, que
 
 **Recomendación:** no se justifica reentrenar por la ventana mensual de marzo de 2026 (amarilla y con solo 40 préstamos), pero el trimestre 2026Q1 en rojo indica que hay que **reentrenar cuando se acumulen más datos recientes**, y revalidar el umbral y los supuestos de costos con el área de negocio. En este avance el modelo **no se reentrenó**: el monitoreo solo detecta y recomienda.
 
+## API del modelo y despliegue con Docker
+
+`model_deploy.py` expone el modelo ganador (random forest, con su umbral ajustado) como un servicio web con **FastAPI**. Recibe préstamos con sus datos originales, aplica el mismo preprocesamiento del entrenamiento y devuelve el puntaje de "no paga a tiempo" y la decisión.
+
+### Endpoints
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `GET` | `/health` | Estado del servicio |
+| `GET` | `/modelo` | Modelo cargado, umbral, supuestos de negocio y las 20 columnas esperadas |
+| `POST` | `/predict` | Predice **un** préstamo (JSON con las columnas del modelo) o un **lote** con `{"data": [{...}, {...}]}` |
+| `POST` | `/predict_batch` | Predice **varios** préstamos en una sola solicitud: `{"registros": [{...}, {...}]}` |
+| `POST` | `/predict_csv` | Predice los préstamos de un **archivo CSV** (separador `,` o `;`) |
+| `GET` | `/evaluation` | Devuelve el gráfico comparativo de los modelos (`salidas/comparacion_modelos.png`) |
+
+La documentación interactiva, donde se pueden probar los endpoints desde el navegador, está en `http://localhost:8000/docs`:
+
+![Documentación interactiva de la API](docs/api_swagger_endpoints.png)
+
+Con `?formato=csv` en `/predict_batch` y `/predict_csv` las predicciones se devuelven en CSV.
+
+**Cómo se interpreta la respuesta:** `score_no_pago` es la probabilidad de que el cliente no pague a tiempo. Si es mayor o igual al umbral (0,642), `prediccion` es `0` y la decisión es `rechazar`; si no, `prediccion` es `1` y la decisión es `aprobar`.
+
+### Qué hace el servicio con los datos
+
+- Acepta las columnas **sin transformar**: aplica la limpieza del EDA (edades mayores a 100 años y tendencias de ingresos inválidas pasan a nulo; `NA`, `?`, `Sin dato` y similares se tratan como nulos) y el preprocesador guardado en `salidas/`.
+- No descarta registros: cada préstamo recibido recibe una predicción. Los valores nulos de un registro se imputan como en el entrenamiento. Las columnas que faltan en **todos** los registros de la solicitud también se imputan y se informan en `advertencias`; las columnas que el modelo no usa se ignoran.
+- Responde **422** con un mensaje claro si la lista está vacía, si hay texto en una columna numérica, si no está ninguna columna esperada o si se supera el máximo de 5.000 registros por solicitud (`MAX_REGISTROS`).
+
+### Ejemplos de uso
+
+Un préstamo (`docs/ejemplo_registro.json`). En Windows se usa `curl.exe`; en Linux o macOS, `curl`:
+
+```bash
+curl.exe -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d "@docs/ejemplo_registro.json"
+```
+
+```json
+{"indice": 0, "score_no_pago": 0.794338, "prediccion": 0, "decision": "rechazar",
+ "modelo": "random_forest", "umbral": 0.641649863007231, "advertencias": []}
+```
+
+Un lote (`docs/ejemplo_batch.json`) y un archivo CSV (`docs/ejemplo_batch.csv`):
+
+```bash
+curl.exe -X POST http://localhost:8000/predict_batch -H "Content-Type: application/json" -d "@docs/ejemplo_batch.json"
+curl.exe -X POST http://localhost:8000/predict_csv -F "archivo=@docs/ejemplo_batch.csv"
+```
+
+Desde Python:
+
+```python
+import json, requests
+
+lote = json.load(open("docs/ejemplo_batch.json", encoding="utf-8"))
+r = requests.post("http://localhost:8000/predict_batch", json=lote)
+for p in r.json()["predicciones"]:
+    print(p["indice"], p["score_no_pago"], p["decision"])
+```
+
+Con los 5 préstamos de ejemplo, el servicio rechaza 2 (puntajes 0,79 y 0,79) y aprueba 3 (puntajes entre 0,20 y 0,27).
+
+### Pruebas de la API
+
+Con la API corriendo en local (`python src/model_deploy.py`), se probaron los endpoints desde `/docs` con datos reales de la base:
+
+| Prueba | Entrada | Resultado |
+|---|---|---|
+| `/predict` | Un préstamo normal | `aprobar`, `score_no_pago` 0,274 |
+| `/predict_batch` | 2 préstamos: uno de alto riesgo y uno normal | `rechazar` (0,794) y `aprobar` (0,274) |
+| `/predict_csv` | `docs/ejemplo_batch.csv`, con 5 préstamos | `predictions` = `[0, 0, 1, 1, 1]`: rechaza los 2 de alto riesgo (0,794 y 0,789) y aprueba los 3 normales (0,197, 0,267 y 0,274) |
+| `/evaluation` | — | Gráfico comparativo de los modelos |
+
+Un préstamo (`/predict`):
+
+![Respuesta de /predict](docs/api_predict_respuesta.png)
+
+Un lote en JSON (`/predict_batch`):
+
+![Respuesta de /predict_batch](docs/api_predict_batch_respuesta.png)
+
+Un archivo CSV (`/predict_csv`):
+
+![Respuesta de /predict_csv, primeras predicciones](docs/api_predict_csv_respuesta_1.png)
+
+![Respuesta de /predict_csv, resto de las predicciones](docs/api_predict_csv_respuesta_2.png)
+
+> Los cuadros de ejemplo de Swagger no muestran los campos con valor nulo. Si se envía desde `/docs` el préstamo de alto riesgo, la respuesta incluye una advertencia con las 4 columnas que no llegaron (`saldo_principal`, `saldo_mora_codeudor`, `promedio_ingresos_datacredito` y `tendencia_ingresos`), que se imputan igual y no cambian el puntaje (0,794). Con `curl` y el archivo `docs/ejemplo_registro.json`, que sí trae los nulos, la lista de advertencias sale vacía.
+
+### Imagen Docker
+
+El `Dockerfile` parte de `python:3.12-slim` e incluye:
+
+- las **dependencias** de `requirements-api.txt` (FastAPI, Uvicorn, scikit-learn, pandas y otras), con scikit-learn fijado en la versión con la que se entrenó el modelo (1.9.1);
+- el **código** de la API (`model_deploy.py` y los módulos que importa) y el **modelo entrenado** (la carpeta `salidas/`, sin CSV y solo con el gráfico comparativo que sirve `/evaluation`);
+- el **servidor de aplicación** Uvicorn, que arranca el servicio en el puerto 8000;
+- un usuario sin privilegios y un `HEALTHCHECK` que consulta `/health`.
+
+El `.dockerignore` deja afuera la base de datos, los notebooks, el entrenamiento y la documentación, para que la imagen sea liviana.
+
+```bash
+docker build -t api-creditos .
+docker run -d -p 8000:8000 --name api-creditos-container api-creditos
+```
+
+Con el contenedor en marcha, `http://localhost:8000/health` debe responder `{"estado": "ok", ...}` y `http://localhost:8000/docs` abre la documentación. Para ver los registros o detenerlo:
+
+```bash
+docker logs api-creditos-container
+docker stop api-creditos-container && docker rm api-creditos-container
+```
+
+Si el contenedor ya existe y solo está detenido (por ejemplo, después de apagar el equipo), no se vuelve a ejecutar `docker run`: se inicia con `docker start api-creditos-container`.
+
+**Resultado de la construcción y la ejecución.** La imagen `api-creditos` se construyó sin errores; el paso más largo fue la instalación de dependencias (225 segundos la primera vez, con la caché vacía):
+
+![Construcción de la imagen](docs/docker_build.png)
+
+El contenedor se inicia con `docker run`, y sus registros muestran que Uvicorn arrancó en el puerto 8000 y que una consulta a `/health` responde `200 OK`:
+
+![Ejecución del contenedor](docs/docker_run.png)
+
+![Registros del contenedor](docs/docker_logs.png)
+
+En Docker Desktop el contenedor figura en ejecución, con el puerto 8000 publicado:
+
+![Contenedor en Docker Desktop](docs/docker_desktop.png)
+
+**Pruebas dentro del contenedor.** Con el contenedor en ejecución, `docker ps` lo muestra con estado `healthy`, es decir que el `HEALTHCHECK` de la imagen pasa:
+
+![docker ps con el contenedor healthy](docs/docker_ps_healthy.png)
+
+`/evaluation` devuelve el gráfico comparativo, que viaja dentro de la imagen:
+
+![Endpoint /evaluation servido por el contenedor](docs/docker_evaluation.png)
+
+Un lote de 5 préstamos enviado con `curl` a `/predict_batch` devuelve las mismas predicciones que la API local (`[0, 0, 1, 1, 1]`):
+
+![Predicción por lote en el contenedor, con curl](docs/docker_predict_batch_curl.png)
+
+Y el mismo endpoint desde la documentación interactiva del contenedor (`/docs`), con dos préstamos:
+
+![Predicción por lote en el contenedor, desde /docs](docs/docker_predict_batch_swagger.png)
+
+> **Importante:** la imagen se construye con los archivos de `salidas/` (`config_modelo.json`, `modelo_random_forest.joblib` y `preprocessor.joblib`), que genera `model_training.ipynb`. Por eso esos archivos están versionados en el repositorio. Si se cambia el modelo, hay que reconstruir la imagen.
+
 ## Hallazgos principales
 
 1. **`puntaje` se excluye por fuga de información.** Separa perfectamente a pagadores de no pagadores (los que no pagan tienen `puntaje` ≤ 62,7 y los que pagan ≥ 63,8). Un score así probablemente se calcula conociendo el resultado. Para volver a incluirlo: `ft_engineering(excluir_features=[])`.
@@ -253,4 +406,6 @@ La tasa de rechazo de la referencia es 2,3 %. Con ventanas **trimestrales**, que
 - **Umbrales del semáforo convencionales** (PSI 0,10 y 0,25, Jensen-Shannon 0,10 y 0,20): son ajustables en `CONFIG_MONITOREO` y conviene calibrarlos con el área de negocio.
 - **La morosidad real llega con retraso:** en producción, `Pago_atiempo` solo se conoce semanas o meses después del préstamo, así que el drift de las variables es la señal más temprana.
 - **Reentrenamiento automático y alertas por correo** como próximo paso del flujo MLOps.
+- **La API es básica:** no tiene autenticación ni HTTPS, ni versionado de modelos. Para producción conviene ponerla detrás de un proxy con credenciales y registrar las predicciones.
+- **El monitoreo y la API todavía no están conectados:** `model_monitoring.py` predice con el modelo guardado y no consume la API. Un siguiente paso es que el monitoreo lea las predicciones que registre el servicio.
 

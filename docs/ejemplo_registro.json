@@ -1,0 +1,22 @@
+{
+  "capital_prestado": 8400000.0,
+  "plazo_meses": 36,
+  "edad_cliente": 46.0,
+  "salario_cliente": 1820000,
+  "total_otros_prestamos": 0,
+  "cuota_pactada": 283528,
+  "puntaje_datacredito": 857.0,
+  "cant_creditosvigentes": 0,
+  "huella_consulta": 3,
+  "saldo_mora": 0.0,
+  "saldo_total": 0.0,
+  "saldo_principal": null,
+  "saldo_mora_codeudor": null,
+  "creditos_sectorFinanciero": 0,
+  "creditos_sectorCooperativo": 0,
+  "creditos_sectorReal": 0,
+  "promedio_ingresos_datacredito": null,
+  "tipo_laboral": "Independiente",
+  "tendencia_ingresos": null,
+  "tipo_credito": 4
+}
